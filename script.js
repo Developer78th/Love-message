@@ -1,3 +1,6 @@
+// =================================
+// FIREBASE IMPORTS
+// =================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
@@ -7,6 +10,7 @@ import {
   addDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
 
 // =================================
 // FIREBASE CONFIGURATION
@@ -25,24 +29,33 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+
 // =================================
 // GALLERY TO MESSAGE NAVIGATION
 // =================================
 
 const nextBtn = document.getElementById("nextBtn");
+const gallerySection = document.getElementById("gallerySection");
+const messageSection = document.getElementById("messageSection");
 
-nextBtn.addEventListener("click", function () {
-  const gallery = document.getElementById("gallerySection");
-  const message = document.getElementById("messageSection");
+if (nextBtn && gallerySection && messageSection) {
 
-  gallery.hidden = true;
-  message.hidden = false;
+  nextBtn.addEventListener("click", function () {
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
+    gallerySection.hidden = true;
+    messageSection.hidden = false;
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
   });
-});
+
+} else {
+  console.error("Gallery navigation elements missing!");
+}
+
 
 // =================================
 // FULL SCREEN IMAGE GALLERY
@@ -59,43 +72,77 @@ const nextImage = document.getElementById("nextImage");
 
 let currentImage = 0;
 
+
 function showImage(index) {
+
+  if (galleryImages.length === 0) {
+    return;
+  }
+
   currentImage =
     (index + galleryImages.length) % galleryImages.length;
 
   fullImage.src = galleryImages[currentImage].src;
 
   imageViewer.classList.add("active");
+
 }
 
+
 galleryImages.forEach((img, index) => {
-  img.addEventListener("click", () => {
+
+  img.addEventListener("click", function () {
     showImage(index);
   });
+
 });
+
 
 // Close image
-closeViewer.addEventListener("click", () => {
-  imageViewer.classList.remove("active");
-});
+
+if (closeViewer) {
+
+  closeViewer.addEventListener("click", function () {
+    imageViewer.classList.remove("active");
+  });
+
+}
+
 
 // Previous image
-prevImage.addEventListener("click", () => {
-  showImage(currentImage - 1);
-});
+
+if (prevImage) {
+
+  prevImage.addEventListener("click", function () {
+    showImage(currentImage - 1);
+  });
+
+}
+
 
 // Next image
-nextImage.addEventListener("click", () => {
-  showImage(currentImage + 1);
-});
+
+if (nextImage) {
+
+  nextImage.addEventListener("click", function () {
+    showImage(currentImage + 1);
+  });
+
+}
+
 
 // Keyboard controls
-document.addEventListener("keydown", (e) => {
+
+document.addEventListener("keydown", function (e) {
+
+  if (!imageViewer) return;
+
   if (e.key === "Escape") {
     imageViewer.classList.remove("active");
   }
 
   if (imageViewer.classList.contains("active")) {
+
     if (e.key === "ArrowRight") {
       showImage(currentImage + 1);
     }
@@ -103,42 +150,59 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") {
       showImage(currentImage - 1);
     }
+
   }
+
 });
 
+
 // =================================
-// THIRD PAGE NAVIGATION
+// MESSAGE TO QUESTIONS NAVIGATION
 // =================================
 
 const nextToQuestions = document.getElementById("nextToQuestions");
 const questionsSection = document.getElementById("questionsSection");
-const messageSection = document.getElementById("messageSection");
 const backBtn = document.getElementById("backBtn");
 
-const questionsForm = document.getElementById("questionsForm");
-const thankYou = document.getElementById("thankYou");
-const answerSummary = document.getElementById("answerSummary");
+if (nextToQuestions && messageSection && questionsSection) {
 
-// Open Questions Page
-nextToQuestions.addEventListener("click", function () {
-  messageSection.hidden = true;
-  questionsSection.hidden = false;
+  nextToQuestions.addEventListener("click", function () {
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
+    messageSection.hidden = true;
+    questionsSection.hidden = false;
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
   });
-});
 
+}
+
+
+// =================================
 // NEXT WEBSITE AFTER THANK YOU
-backBtn.addEventListener("click", function () {
-  window.location.href = "YOUR_NEXT_WEBSITE_LINK";
-});
+// =================================
+
+if (backBtn) {
+
+  backBtn.addEventListener("click", function () {
+
+    window.location.href =
+      "https://developer78th.github.io/pic-and-videos/";
+
+  });
+
+}
+
+
 // =================================
 // QUESTION TITLES
 // =================================
 
 const questionTitles = {
+
   q1: "1. Website kaisi lagi?",
   q2: "2. Favourite memory?",
   q3: "3. Message parh kar kaisa laga?",
@@ -173,89 +237,131 @@ const questionTitles = {
 
 };
 
+
 // =================================
 // SUBMIT ANSWERS TO FIREBASE
 // =================================
 
-questionsForm.addEventListener("submit", async function (e) {
-  e.preventDefault();
+const questionsForm = document.getElementById("questionsForm");
+const thankYou = document.getElementById("thankYou");
+const answerSummary = document.getElementById("answerSummary");
 
-  const formData = new FormData(questionsForm);
-  const groupedAnswers = {};
 
-  // Collect all answers
-  for (const [name, value] of formData.entries()) {
-    if (typeof value !== "string" || value.trim() === "") {
-      continue;
-    }
+if (questionsForm) {
 
-    if (!groupedAnswers[name]) {
-      groupedAnswers[name] = [];
-    }
+  questionsForm.addEventListener("submit", async function (e) {
 
-    groupedAnswers[name].push(value.trim());
-  }
+    e.preventDefault();
 
-  // Prevent duplicate submissions while saving
-  const submitBtn = questionsForm.querySelector(
-    'button[type="submit"], input[type="submit"]'
-  );
+    const formData = new FormData(questionsForm);
 
-  if (submitBtn) {
-    submitBtn.disabled = true;
-  }
+    const groupedAnswers = {};
 
-  try {
-    // Save answers to Firestore
-    await addDoc(collection(db, "answers"), {
-      answers: groupedAnswers,
-      submittedAt: serverTimestamp()
-    });
 
-    // Show answers on website
-    answerSummary.replaceChildren();
+    // Collect answers
 
-    Object.keys(questionTitles).forEach(function (key) {
-      const values = groupedAnswers[key];
+    for (const [name, value] of formData.entries()) {
 
-      if (!values || values.length === 0) {
-        return;
+      if (typeof value !== "string" || value.trim() === "") {
+        continue;
       }
 
-      const item = document.createElement("div");
-      item.className = "answer-item";
+      if (!groupedAnswers[name]) {
+        groupedAnswers[name] = [];
+      }
 
-      const heading = document.createElement("strong");
-      heading.textContent = questionTitles[key];
+      groupedAnswers[name].push(value.trim());
 
-      const answer = document.createElement("p");
-      answer.textContent = values.join(", ");
+    }
 
-      item.appendChild(heading);
-      item.appendChild(answer);
 
-      answerSummary.appendChild(item);
-    });
+    // Disable submit button
 
-    // Hide form and show thank you
-    questionsForm.hidden = true;
-    thankYou.hidden = false;
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
-
-  } catch (error) {
-    console.error("Firebase save error:", error);
-
-    alert(
-      "Answers save nahi ho sake. Please dobara try karein."
+    const submitBtn = questionsForm.querySelector(
+      'button[type="submit"], input[type="submit"]'
     );
 
-  } finally {
     if (submitBtn) {
-      submitBtn.disabled = false;
+      submitBtn.disabled = true;
     }
-  }
-});
+
+
+    try {
+
+      // Save answers to Firestore
+
+      await addDoc(collection(db, "answers"), {
+
+        answers: groupedAnswers,
+
+        submittedAt: serverTimestamp()
+
+      });
+
+
+      // Show answers on website
+
+      if (answerSummary) {
+
+        answerSummary.replaceChildren();
+
+        Object.keys(questionTitles).forEach(function (key) {
+
+          const values = groupedAnswers[key];
+
+          if (!values || values.length === 0) {
+            return;
+          }
+
+          const item = document.createElement("div");
+          item.className = "answer-item";
+
+          const heading = document.createElement("strong");
+          heading.textContent = questionTitles[key];
+
+          const answer = document.createElement("p");
+          answer.textContent = values.join(", ");
+
+          item.appendChild(heading);
+          item.appendChild(answer);
+
+          answerSummary.appendChild(item);
+
+        });
+
+      }
+
+
+      // Hide form and show thank you
+
+      questionsForm.hidden = true;
+
+      if (thankYou) {
+        thankYou.hidden = false;
+      }
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+
+
+    } catch (error) {
+
+      console.error("Firebase save error:", error);
+
+      alert(
+        "Answers save nahi ho sake. Please dobara try karein."
+      );
+
+    } finally {
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+      }
+
+    }
+
+  });
+
+}
